@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  # MQTT Broker (Eclipse Mosquitto)
+  broker:
+    image: eclipse-mosquitto:2.0.18
+    container_name: mqtt-broker
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    volumes:
+      - ./mosquitto/config/mosquitto.conf:/mosquitto/config/mosquitto.conf
+      - mosquitto-data:/mosquitto/data
+      - mosquitto-log:/mosquitto/log
+    restart: unless-stopped
+
+  # MQTTX Web Visualizer (Run in browser)
+  mqttx-web:
+    image: emqx/mqttx-web:latest
+    container_name: mqtt-visualizer
+    ports:
+      - "8081:80"
+    restart: unless-stopped
+
+  # Spring Boot MQTT Application (Publisher + Subscriber)
+  app:
+    build: .
+    container_name: spring-mqtt-app
+    depends_on:
+      - broker
+    environment:
+      - MQTT_BROKER_URL=tcp://broker:1883
+      - MQTT_CLIENT_ID_PUBLISHER=sensor-publisher-docker
+      - MQTT_CLIENT_ID_SUBSCRIBER=sensor-subscriber-docker
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+
+volumes:
+  mosquitto-data:
+  mosquitto-log:
